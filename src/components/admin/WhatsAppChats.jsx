@@ -7,8 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Loader2, MessageCircle, Search, Send } from "lucide-react";
+import { Loader2, MessageCircle, MessageSquarePlus, Search, Send } from "lucide-react";
 import { toast } from "sonner";
+import WhatsAppNewChatDialog from "@/components/admin/WhatsAppNewChatDialog";
 
 function chatTime(value) {
   if (!value) return "";
@@ -59,6 +60,7 @@ export default function WhatsAppChats({
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [botBusy, setBotBusy] = useState(false);
+  const [newChatOpen, setNewChatOpen] = useState(false);
   const threadRef = useRef(null);
 
   const { data: sessions = [], refetch: refetchSessions } = useQuery({
@@ -181,6 +183,12 @@ export default function WhatsAppChats({
     setBusy(false);
   };
 
+  const onNewChatSent = () => {
+    queryClient.invalidateQueries({ queryKey: ["wa-messages"] });
+    queryClient.invalidateQueries({ queryKey: ["wa-thread"] });
+    onReplied?.();
+  };
+
   const activeBotEnabled = activeChat
     ? sessionByWaId.get(activeChat.wa_id)?.bot_enabled !== false
     : true;
@@ -200,10 +208,13 @@ export default function WhatsAppChats({
 
   return (
     <Card>
-      <CardHeader className="pb-2">
+      <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2">
         <CardTitle className="text-sm flex items-center gap-2">
           <MessageCircle className="w-4 h-4" /> Recent chats ({chats.length})
         </CardTitle>
+        <Button size="sm" variant="outline" className="gap-1 shrink-0" onClick={() => setNewChatOpen(true)}>
+          <MessageSquarePlus className="w-3.5 h-3.5" /> New chat
+        </Button>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-1 md:grid-cols-[280px_minmax(0,1fr)] border rounded-lg overflow-hidden">
@@ -373,6 +384,13 @@ export default function WhatsAppChats({
           </div>
         </div>
       </CardContent>
+      <WhatsAppNewChatDialog
+        open={newChatOpen}
+        onOpenChange={setNewChatOpen}
+        links={links}
+        members={members}
+        onSent={onNewChatSent}
+      />
     </Card>
   );
 }
