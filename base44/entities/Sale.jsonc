@@ -1,0 +1,59 @@
+{
+  "name": "Sale",
+  "type": "object",
+  "properties": {
+    "cow_id": {
+      "type": "string",
+      "description": "Reference to Cow"
+    },
+    "cow_tag": {
+      "type": "string"
+    },
+    "client_name": {
+      "type": "string"
+    },
+    "client_phone": {
+      "type": "string",
+      "description": "WhatsApp number for receipt"
+    },
+    "client_id_number": {
+      "type": "string"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Sale amount in ZAR"
+    },
+    "branch": {
+      "type": "string",
+      "enum": [
+        "ladysmith",
+        "port_shepstone",
+        "nongoma",
+        "durban"
+      ]
+    },
+    "payment_method": {
+      "type": "string",
+      "enum": [
+        "cash",
+        "eft",
+        "card"
+      ],
+      "default": "cash"
+    },
+    "receipt_sent": {
+      "type": "boolean",
+      "default": false
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "cow_id",
+    "client_name",
+    "client_phone",
+    "amount",
+    "branch"
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "name": "PopiaDataProcessingRegister",
+  "type": "object",
+  "properties": {
+    "info_type": {
+      "type": "string",
+      "description": "Type of information processed"
+    },
+    "purpose": {
+      "type": "string"
+    },
+    "department": {
+      "type": "string"
+    },
+    "responsible_employee": {
+      "type": "string"
+    },
+    "storage_location": {
+      "type": "string"
+    },
+    "retention_period": {
+      "type": "string"
+    },
+    "legal_basis": {
+      "type": "string"
+    },
+    "third_parties_access": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "info_type",
+    "purpose"
+  ]
+}

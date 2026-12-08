@@ -1,0 +1,48 @@
+{
+  "name": "CowCombo",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Combo name e.g. 'Starter Pack \u2013 2 Ngunis'"
+    },
+    "description": {
+      "type": "string",
+      "description": "Short description of the combo"
+    },
+    "cow_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Array of Cow entity IDs included in this combo"
+    },
+    "combo_price": {
+      "type": "number",
+      "description": "Discounted combo price in ZAR"
+    },
+    "image_url": {
+      "type": "string",
+      "description": "Promotional image for the combo"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": true,
+      "description": "Whether this combo is available for purchase"
+    },
+    "branch": {
+      "type": "string",
+      "enum": [
+        "ladysmith",
+        "port_shepstone",
+        "nongoma",
+        "durban"
+      ],
+      "description": "Branch holding these cows"
+    }
+  },
+  "required": [
+    "name",
+    "combo_price"
+  ]
+}

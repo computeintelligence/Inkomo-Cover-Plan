@@ -1,0 +1,89 @@
+{
+  "name": "CowCreditRequest",
+  "type": "object",
+  "properties": {
+    "member_profile_id": {
+      "type": "string",
+      "description": "Reference to MemberProfile"
+    },
+    "savings_account_id": {
+      "type": "string",
+      "description": "Reference to SavingsAccount"
+    },
+    "member_name": {
+      "type": "string"
+    },
+    "member_phone": {
+      "type": "string"
+    },
+    "cow_id": {
+      "type": "string",
+      "description": "Reference to Cow (if specific cow requested)"
+    },
+    "combo_id": {
+      "type": "string",
+      "description": "Reference to CowCombo (if combo requested)"
+    },
+    "item_name": {
+      "type": "string",
+      "description": "Name of cow or combo requested"
+    },
+    "item_price": {
+      "type": "number",
+      "description": "Full price of the cow/combo"
+    },
+    "savings_balance_at_request": {
+      "type": "number",
+      "description": "Member's savings balance at the time of request"
+    },
+    "shortfall": {
+      "type": "number",
+      "description": "Amount still owed after savings applied"
+    },
+    "monthly_installment": {
+      "type": "number",
+      "description": "Agreed monthly repayment amount"
+    },
+    "reason": {
+      "type": "string",
+      "description": "Member's reason for the emergency credit request"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected",
+        "collected",
+        "completed"
+      ],
+      "default": "pending"
+    },
+    "admin_notes": {
+      "type": "string",
+      "description": "Management notes/decision"
+    },
+    "approved_by": {
+      "type": "string",
+      "description": "Admin email who approved/rejected"
+    },
+    "approved_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "branch": {
+      "type": "string",
+      "enum": [
+        "ladysmith",
+        "port_shepstone",
+        "nongoma",
+        "durban"
+      ]
+    }
+  },
+  "required": [
+    "member_profile_id",
+    "item_name",
+    "item_price"
+  ]
+}

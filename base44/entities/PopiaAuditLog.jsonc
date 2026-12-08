@@ -1,0 +1,39 @@
+{
+  "name": "PopiaAuditLog",
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "description": "e.g. member_created, member_updated, beneficiary_added, claim_submitted, consent_given, consent_withdrawn, profile_viewed, data_exported, admin_login"
+    },
+    "entity_type": {
+      "type": "string"
+    },
+    "entity_id": {
+      "type": "string"
+    },
+    "user_email": {
+      "type": "string"
+    },
+    "user_role": {
+      "type": "string"
+    },
+    "device": {
+      "type": "string"
+    },
+    "ip_address": {
+      "type": "string"
+    },
+    "old_value": {
+      "type": "string",
+      "description": "JSON of previous value"
+    },
+    "new_value": {
+      "type": "string",
+      "description": "JSON of new value"
+    }
+  },
+  "required": [
+    "action"
+  ]
+}

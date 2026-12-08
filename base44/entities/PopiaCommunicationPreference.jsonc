@@ -1,0 +1,33 @@
+{
+  "name": "PopiaCommunicationPreference",
+  "type": "object",
+  "properties": {
+    "member_profile_id": {
+      "type": "string",
+      "description": "Reference to MemberProfile"
+    },
+    "sms": {
+      "type": "boolean",
+      "default": true
+    },
+    "whatsapp": {
+      "type": "boolean",
+      "default": true
+    },
+    "email": {
+      "type": "boolean",
+      "default": true
+    },
+    "telephone": {
+      "type": "boolean",
+      "default": true
+    },
+    "no_marketing": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "member_profile_id"
+  ]
+}

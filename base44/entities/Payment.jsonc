@@ -1,0 +1,85 @@
+{
+  "name": "Payment",
+  "type": "object",
+  "properties": {
+    "member_profile_id": {
+      "type": "string",
+      "description": "Reference to MemberProfile"
+    },
+    "amount": {
+      "type": "number"
+    },
+    "month": {
+      "type": "string",
+      "description": "Payment month (YYYY-MM)"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "monthly",
+        "cow_savings",
+        "admin_fee",
+        "addon"
+      ],
+      "default": "monthly",
+      "description": "monthly = plan premium (FNB), cow_savings = cow savings (Capitec), admin_fee = R50 registration, addon = add-on"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "paid",
+        "pending",
+        "overdue",
+        "failed"
+      ],
+      "default": "pending"
+    },
+    "payment_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "reference": {
+      "type": "string",
+      "description": "Payment reference"
+    },
+    "proof_url": {
+      "type": "string",
+      "description": "Plan POP uploaded to FNB account (photo or PDF)"
+    },
+    "proof_status": {
+      "type": "string",
+      "enum": [
+        "not_submitted",
+        "pending_review",
+        "verified",
+        "rejected"
+      ],
+      "default": "not_submitted",
+      "description": "Admin verification status of plan proof"
+    },
+    "cow_proof_url": {
+      "type": "string",
+      "description": "Cow savings POP uploaded to Capitec account (photo or PDF)"
+    },
+    "cow_proof_status": {
+      "type": "string",
+      "enum": [
+        "not_submitted",
+        "pending_review",
+        "verified",
+        "rejected"
+      ],
+      "default": "not_submitted",
+      "description": "Admin verification status of cow savings proof"
+    },
+    "admin_fee_paid": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether the once-off R50 admin registration fee has been paid"
+    }
+  },
+  "required": [
+    "member_profile_id",
+    "amount"
+  ]
+}

@@ -1,0 +1,96 @@
+{
+  "name": "Claim",
+  "type": "object",
+  "properties": {
+    "member_profile_id": {
+      "type": "string",
+      "description": "Reference to MemberProfile"
+    },
+    "deceased_name": {
+      "type": "string"
+    },
+    "deceased_id_number": {
+      "type": "string"
+    },
+    "date_of_death": {
+      "type": "string",
+      "format": "date"
+    },
+    "relationship_to_member": {
+      "type": "string"
+    },
+    "death_certificate_url": {
+      "type": "string",
+      "description": "Uploaded death certificate"
+    },
+    "id_document_url": {
+      "type": "string",
+      "description": "Uploaded ID document"
+    },
+    "additional_docs_urls": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Additional document URLs"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "submitted",
+        "under_review",
+        "approved",
+        "rejected",
+        "paid_out"
+      ],
+      "default": "submitted"
+    },
+    "benefit_type": {
+      "type": "string",
+      "enum": [
+        "cow",
+        "grocery",
+        "both"
+      ],
+      "description": "Benefit to be paid out"
+    },
+    "payment_preference": {
+      "type": "string",
+      "enum": [
+        "service_provider",
+        "monetary"
+      ],
+      "default": "service_provider",
+      "description": "FSCA: Claimant's preferred payout method \u2014 service provider (funeral) or cash/EFT"
+    },
+    "payment_preference_bank": {
+      "type": "string",
+      "description": "Bank name if monetary payout selected"
+    },
+    "payment_preference_account": {
+      "type": "string",
+      "description": "Account number if monetary payout selected"
+    },
+    "payment_preference_account_holder": {
+      "type": "string",
+      "description": "Account holder name if monetary payout selected"
+    },
+    "waiting_period_flag": {
+      "type": "boolean",
+      "default": false,
+      "description": "FSCA: Flagged as submitted within the 6-month waiting period"
+    },
+    "admin_notes": {
+      "type": "string"
+    },
+    "payout_date": {
+      "type": "string",
+      "format": "date"
+    }
+  },
+  "required": [
+    "member_profile_id",
+    "deceased_name",
+    "date_of_death"
+  ]
+}

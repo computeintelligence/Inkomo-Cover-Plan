@@ -1,0 +1,28 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "enum": [
+        "admin",
+        "branch_operator",
+        "member"
+      ],
+      "default": "member"
+    },
+    "branch": {
+      "type": "string",
+      "enum": [
+        "ladysmith",
+        "port_shepstone",
+        "nongoma",
+        "durban"
+      ],
+      "description": "Assigned branch for branch_operator role"
+    }
+  },
+  "required": [
+    "branch"
+  ]
+}

@@ -1,0 +1,252 @@
+// wa-admin — the staff side of the WhatsApp channel.
+//
+// Called from the admin portal with the staff member's Supabase access token
+// (never with the bot secret). It verifies the token, confirms the caller is
+// staff in public.app_users and then:
+//
+//   { action: "reply", member_profile_id, content }   send a staff reply to WhatsApp
+//   { action: "markRead", member_profile_id }         clear the handover badge
+//   { action: "notify", member_profile_id, template, params, dedupe_key? }
+//   { action: "process" }                             flush queued notifications
+//   { action: "runReminders", force? }                run premium/waiting reminders now
+//
+// A reply inside the 24-hour customer service window is sent as text; outside
+// it, the approved `admin_reply_outside_window` template is used.
+
+import { createClient } from "npm:@supabase/supabase-js@2.49.1";
+import { queueNotification, processQueue } from "../_shared/notify.ts";
+import { runReminders } from "../_shared/reminders.ts";
+import { newId, normaliseWaId, requireEnv } from "../_shared/util.ts";
+
+const db = createClient(
+  requireEnv("SUPABASE_URL"),
+  requireEnv("SUPABASE_SERVICE_ROLE_KEY"),
+  { auth: { persistSession: false } },
+);
+
+const WINDOW_MS = 24 * 60 * 60 * 1000;
+const STAFF_ROLES = new Set(["admin", "branch_operator"]);
+
+interface Staff {
+  id: string;
+  role: string;
+  email: string | null;
+  branch: string | null;
+}
+
+// Bearer-token auth (no cookies), so any origin may call it. The token is what
+// authorises the call, never the origin.
+const CORS = {
+  "access-control-allow-origin": "*",
+  "access-control-allow-headers": "authorization, content-type",
+  "access-control-allow-methods": "POST, OPTIONS",
+  "access-control-max-age": "86400",
+};
+
+function json(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "content-type": "application/json", ...CORS },
+  });
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+  if (req.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
+
+  const token = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "").trim();
+  if (!token) return json({ ok: false, error: "unauthorized" }, 401);
+
+  const { data: auth, error: authError } = await db.auth.getUser(token);
+  if (authError || !auth?.user) return json({ ok: false, error: "unauthorized" }, 401);
+
+  const staff = await loadStaff(auth.user.id);
+  if (!staff) return json({ ok: false, error: "forbidden" }, 403);
+
+  let payload: Record<string, any>;
+  try {
+    payload = await req.json();
+  } catch {
+    return json({ ok: false, error: "invalid_json" }, 400);
+  }
+
+  const action = String(payload?.action ?? "");
+  try {
+    switch (action) {
+      case "reply":
+        return json({ ok: true, data: await reply(staff, payload) });
+      case "markRead":
+        return json({ ok: true, data: await markRead(staff, payload) });
+      case "notify":
+        return json({ ok: true, data: await notify(staff, payload) });
+      case "process":
+        return json({ ok: true, data: await processQueue(db, 20) });
+      case "runReminders":
+        return json({ ok: true, data: await runReminders(db, { force: payload.force === true }) });
+      default:
+        return json({ ok: false, error: "unknown_action" }, 400);
+    }
+  } catch (error) {
+    console.error("wa_admin_error", action, (error as Error)?.message);
+    return json({ ok: false, error: "internal_error" }, 500);
+  }
+});
+
+async function loadStaff(authUserId: string): Promise<Staff | null> {
+  const { data } = await db.from("app_users")
+    .select("id,role,email,branch")
+    .eq("auth_user_id", authUserId)
+    .maybeSingle();
+  if (!data || !STAFF_ROLES.has(String(data.role))) return null;
+  return {
+    id: data.id,
+    role: String(data.role),
+    email: data.email ?? null,
+    branch: data.branch ?? null,
+  };
+}
+
+async function memberFor(staff: Staff, memberProfileId: unknown) {
+  const id = String(memberProfileId ?? "");
+  if (!id) throw new Error("member_profile_id_required");
+  const { data: member } = await db.from("member_profiles")
+    .select("id,full_name,phone,branch")
+    .eq("id", id)
+    .maybeSingle();
+  if (!member) throw new Error("member_not_found");
+  // Branch operators only see and message their own branch.
+  if (staff.role === "branch_operator" && staff.branch && member.branch !== staff.branch) {
+    throw new Error("forbidden_branch");
+  }
+  return member;
+}
+
+async function linkFor(memberProfileId: string) {
+  const { data } = await db.from("wa_links")
+    .select("wa_id,opt_in,language")
+    .eq("member_profile_id", memberProfileId)
+    .maybeSingle();
+  return data ?? null;
+}
+
+async function insideWindow(waId: string): Promise<boolean> {
+  const { data } = await db.from("wa_sessions")
+    .select("last_inbound_at")
+    .eq("wa_id", waId)
+    .maybeSingle();
+  const last = data?.last_inbound_at ? new Date(data.last_inbound_at).getTime() : 0;
+  return last > 0 && Date.now() - last <= WINDOW_MS;
+}
+
+async function reply(staff: Staff, payload: Record<string, any>) {
+  const member = await memberFor(staff, payload.member_profile_id);
+  const content = String(payload.content ?? "").trim().slice(0, 4000);
+  if (!content) throw new Error("content_required");
+
+  const link = await linkFor(member.id);
+  if (!link?.opt_in) {
+    return { delivered: false, reason: "member_not_on_whatsapp" };
+  }
+  const waId = normaliseWaId(link.wa_id);
+  if (!waId) return { delivered: false, reason: "member_not_on_whatsapp" };
+
+  const { data: message, error } = await db.from("messages").insert({
+    id: newId(),
+    member_profile_id: member.id,
+    sender_role: "admin",
+    content,
+    is_read: true,
+    channel: "whatsapp",
+    delivered_to_whatsapp: false,
+  }).select("id").single();
+  if (error) throw new Error("message_write_failed");
+
+  const inWindow = await insideWindow(waId);
+  let delivered = false;
+  let mode: "text" | "template" = "text";
+
+  if (inWindow) {
+    delivered = await sendText(waId, content);
+  } else {
+    mode = "template";
+    const result = await queueNotification(db, {
+      memberProfileId: member.id,
+      template: "admin_reply_outside_window",
+      params: { first_name: String(member.full_name ?? "").trim().split(/\s+/)[0] ?? "", reply: content },
+      dedupeKey: `admin_reply:${message?.id ?? crypto.randomUUID()}`,
+    });
+    delivered = result.status === "sent";
+  }
+
+  if (delivered && message?.id) {
+    await db.from("messages").update({ delivered_to_whatsapp: true }).eq("id", message.id);
+  }
+
+  await audit(staff, member.id, "admin_reply", {
+    message_id: message?.id ?? null,
+    mode,
+    delivered,
+  });
+
+  return { delivered, mode, message_id: message?.id ?? null };
+}
+
+async function sendText(waId: string, content: string): Promise<boolean> {
+  try {
+    const baseUrl = requireEnv("SUPABASE_URL").replace(/\/$/, "");
+    const secret = requireEnv("BOT_SHARED_SECRET");
+    const response = await fetch(`${baseUrl}/functions/v1/wa-send`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "x-bot-secret": secret },
+      body: JSON.stringify({ wa_id: waId, message: { type: "text", body: content } }),
+    });
+    return response.ok;
+  } catch (error) {
+    console.error("wa_admin_reply_send_failed", (error as Error)?.message);
+    return false;
+  }
+}
+
+async function markRead(staff: Staff, payload: Record<string, any>) {
+  const member = await memberFor(staff, payload.member_profile_id);
+  const { error } = await db.from("messages")
+    .update({ is_read: true })
+    .eq("member_profile_id", member.id)
+    .eq("sender_role", "member")
+    .eq("is_read", false);
+  if (error) throw new Error("message_update_failed");
+  return { ok: true };
+}
+
+async function notify(staff: Staff, payload: Record<string, any>) {
+  const member = await memberFor(staff, payload.member_profile_id);
+  const result = await queueNotification(db, {
+    memberProfileId: member.id,
+    template: String(payload.template ?? ""),
+    params: payload.params && typeof payload.params === "object" ? payload.params : {},
+    dedupeKey: payload.dedupe_key ?? null,
+  });
+  await audit(staff, member.id, "notify", {
+    template: payload.template ?? null,
+    result: result.status,
+    reason: result.reason ?? null,
+  });
+  return result;
+}
+
+async function audit(staff: Staff, memberId: string, action: string, summary: Record<string, unknown>) {
+  try {
+    await db.from("popia_audit_logs").insert({
+      id: newId(),
+      action: `whatsapp_${action}`,
+      entity_type: "MemberProfile",
+      entity_id: memberId,
+      user_email: staff.email,
+      user_role: staff.role,
+      device: "whatsapp",
+      new_value: JSON.stringify(summary).slice(0, 4000),
+    });
+  } catch (error) {
+    console.error("wa_admin_audit_failed", (error as Error)?.message);
+  }
+}

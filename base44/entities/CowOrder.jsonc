@@ -1,0 +1,73 @@
+{
+  "name": "CowOrder",
+  "type": "object",
+  "properties": {
+    "member_profile_id": {
+      "type": "string",
+      "description": "Reference to MemberProfile"
+    },
+    "order_type": {
+      "type": "string",
+      "enum": [
+        "single",
+        "combo"
+      ],
+      "default": "single",
+      "description": "Single cow or combo purchase"
+    },
+    "cow_id": {
+      "type": "string",
+      "description": "Cow ID if single purchase"
+    },
+    "combo_id": {
+      "type": "string",
+      "description": "CowCombo ID if combo purchase"
+    },
+    "item_name": {
+      "type": "string",
+      "description": "Display name of the item ordered"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Total order amount in ZAR"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "confirmed",
+        "ready_for_collection",
+        "collected",
+        "cancelled"
+      ],
+      "default": "pending",
+      "description": "Order status"
+    },
+    "branch": {
+      "type": "string",
+      "enum": [
+        "ladysmith",
+        "port_shepstone",
+        "nongoma",
+        "durban"
+      ]
+    },
+    "member_name": {
+      "type": "string"
+    },
+    "member_phone": {
+      "type": "string"
+    },
+    "notes": {
+      "type": "string"
+    },
+    "admin_notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "member_profile_id",
+    "amount",
+    "item_name"
+  ]
+}

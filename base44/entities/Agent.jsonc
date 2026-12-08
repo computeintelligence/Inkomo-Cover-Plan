@@ -1,0 +1,63 @@
+{
+  "name": "Agent",
+  "type": "object",
+  "properties": {
+    "full_name": {
+      "type": "string",
+      "description": "Agent full name"
+    },
+    "email": {
+      "type": "string",
+      "description": "Agent email (used to match members)"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Agent WhatsApp / contact number"
+    },
+    "branch": {
+      "type": "string",
+      "enum": [
+        "ladysmith",
+        "port_shepstone",
+        "nongoma",
+        "durban",
+        "all"
+      ],
+      "description": "Branch the agent operates in, or 'all' for head-office floaters"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "inactive"
+      ],
+      "default": "active"
+    },
+    "commission_type": {
+      "type": "string",
+      "enum": [
+        "percentage",
+        "flat_enrollment",
+        "both"
+      ],
+      "default": "both",
+      "description": "How the agent earns: percentage of premiums, flat enrollment fee, or both"
+    },
+    "commission_rate": {
+      "type": "number",
+      "default": 10,
+      "description": "Percentage of each collected monthly premium paid to the agent (e.g. 10 = 10%)"
+    },
+    "enrollment_fee": {
+      "type": "number",
+      "default": 50,
+      "description": "Once-off flat fee paid to the agent per new member enrolled"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "full_name"
+  ]
+}

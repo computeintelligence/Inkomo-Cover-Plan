@@ -1,0 +1,27 @@
+# Supabase CLI configuration for the WhatsApp member channel.
+# These functions are server-to-server only and are authenticated with the
+# X-Bot-Secret shared secret, so the Supabase JWT gate is disabled for them.
+
+project_id = "inkomo-cover-plan"
+
+[functions.wa-webhook]
+verify_jwt = false
+
+[functions.wa-send]
+verify_jwt = false
+
+[functions.bot-api]
+verify_jwt = false
+
+[functions.wa-notify]
+verify_jwt = false
+
+[functions.wa-reminders]
+verify_jwt = false
+
+# wa-admin is called from the staff portal in the browser. The gateway JWT gate
+# is off so the CORS preflight reaches the function; the function itself
+# verifies the staff access token and checks public.app_users before doing
+# anything.
+[functions.wa-admin]
+verify_jwt = false

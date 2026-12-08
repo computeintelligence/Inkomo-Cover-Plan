@@ -1,0 +1,38 @@
+{
+  "name": "POP Submitted \u2014 Alert Admin",
+  "description": "",
+  "trigger": {
+    "condition": "${ (.trigger.data.proof_status == \"pending_review\") }",
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "update",
+        "create"
+      ],
+      "entity_name": "Payment"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "pop_submitted_alert_admin",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "run_function": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "popAlert",
+            "args": {}
+          },
+          "then": "end"
+        }
+      }
+    ]
+  },
+  "x-base44-migrated-from-automation": {
+    "legacy_payload_function": "popAlert"
+  }
+}

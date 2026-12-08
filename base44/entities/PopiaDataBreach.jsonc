@@ -1,0 +1,62 @@
+{
+  "name": "PopiaDataBreach",
+  "type": "object",
+  "properties": {
+    "incident_number": {
+      "type": "string",
+      "description": "Auto-generated incident reference"
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "reported_by": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "affected_members_count": {
+      "type": "number",
+      "default": 0
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "default": "low"
+    },
+    "actions_taken": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "reported",
+        "investigating",
+        "resolved",
+        "closed"
+      ],
+      "default": "reported"
+    },
+    "investigation_notes": {
+      "type": "string"
+    },
+    "supporting_docs": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "default": []
+    }
+  },
+  "required": [
+    "date",
+    "description",
+    "reported_by"
+  ]
+}

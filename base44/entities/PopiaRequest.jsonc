@@ -1,0 +1,71 @@
+{
+  "name": "PopiaRequest",
+  "type": "object",
+  "properties": {
+    "type": {
+      "type": "string",
+      "enum": [
+        "access",
+        "correction",
+        "deletion"
+      ],
+      "description": "Type of POPIA rights request"
+    },
+    "member_profile_id": {
+      "type": "string",
+      "description": "Reference to MemberProfile"
+    },
+    "member_name": {
+      "type": "string"
+    },
+    "member_phone": {
+      "type": "string"
+    },
+    "branch": {
+      "type": "string",
+      "enum": [
+        "ladysmith",
+        "port_shepstone",
+        "nongoma",
+        "durban"
+      ]
+    },
+    "details": {
+      "type": "string",
+      "description": "Member's description of the request"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "submitted",
+        "under_review",
+        "approved",
+        "declined",
+        "completed"
+      ],
+      "default": "submitted"
+    },
+    "legal_blockers": {
+      "type": "string",
+      "description": "Reasons preventing deletion e.g. outstanding claims"
+    },
+    "admin_notes": {
+      "type": "string"
+    },
+    "requested_at": {
+      "type": "string",
+      "description": "ISO datetime"
+    },
+    "completed_at": {
+      "type": "string"
+    },
+    "handled_by": {
+      "type": "string",
+      "description": "Admin email who handled the request"
+    }
+  },
+  "required": [
+    "type",
+    "member_profile_id"
+  ]
+}

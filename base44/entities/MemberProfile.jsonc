@@ -1,0 +1,184 @@
+{
+  "name": "MemberProfile",
+  "type": "object",
+  "properties": {
+    "user_email": {
+      "type": "string",
+      "description": "Linked user email"
+    },
+    "full_name": {
+      "type": "string",
+      "description": "Member full name"
+    },
+    "id_number": {
+      "type": "string",
+      "description": "SA ID number"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Phone number"
+    },
+    "address": {
+      "type": "string",
+      "description": "Physical address"
+    },
+    "account_number": {
+      "type": "string",
+      "description": "Unique member account number: YYYYMMDD + sequence (e.g. 2026050339)"
+    },
+    "plan": {
+      "type": "string",
+      "enum": [
+        "plan_1",
+        "plan_2",
+        "plan_3",
+        "plan_4",
+        "plan_5",
+        "pack_pensioner",
+        "pack_family",
+        "none"
+      ],
+      "default": "none",
+      "description": "Primary plan (kept for backward compatibility)"
+    },
+    "plans": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "plan_1",
+          "plan_2",
+          "plan_3",
+          "plan_4",
+          "plan_5",
+          "pack_pensioner",
+          "pack_family"
+        ]
+      },
+      "default": [],
+      "description": "All selected plans \u2014 duplicates represent quantity (e.g. [\"plan_1\",\"plan_1\"] = 2\u00d7 Plan 1)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "pending",
+        "lapsed",
+        "cancelled"
+      ],
+      "default": "pending"
+    },
+    "branch": {
+      "type": "string",
+      "enum": [
+        "ladysmith",
+        "port_shepstone",
+        "nongoma",
+        "durban"
+      ],
+      "description": "Branch where member is enrolled"
+    },
+    "join_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date joined"
+    },
+    "waiting_period_end": {
+      "type": "string",
+      "format": "date",
+      "description": "6-month waiting period end date"
+    },
+    "retention_until": {
+      "type": "string",
+      "format": "date",
+      "description": "FSCA: Records of cancelled/lapsed members must be retained for 5 years from cancellation date"
+    },
+    "cancelled_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date membership was cancelled/lapsed \u2014 used to compute 5-year retention period"
+    },
+    "admin_fee_paid": {
+      "type": "boolean",
+      "default": false,
+      "description": "R50 admin fee paid"
+    },
+    "admin_fee_proof_url": {
+      "type": "string",
+      "description": "Proof of payment for the R50 registration fee"
+    },
+    "admin_fee_proof_status": {
+      "type": "string",
+      "enum": [
+        "not_submitted",
+        "pending_review",
+        "verified",
+        "rejected"
+      ],
+      "default": "not_submitted",
+      "description": "Verification status of R50 fee proof"
+    },
+    "grocery_addon": {
+      "type": "boolean",
+      "default": false,
+      "description": "Legacy grocery add-on flag. Now superseded by grocery_addon_qty \u2014 kept for backward compatibility."
+    },
+    "grocery_addon_qty": {
+      "type": "number",
+      "default": 0,
+      "description": "Number of grocery add-on coverages selected (e.g. 2 = 2\u00d7 R45 = R90/mo)"
+    },
+    "goat_addon": {
+      "type": "boolean",
+      "default": false,
+      "description": "Legacy goat benefit add-on flag. Now superseded by goat_addon_qty \u2014 kept for backward compatibility."
+    },
+    "goat_addon_qty": {
+      "type": "number",
+      "default": 0,
+      "description": "Number of goat benefit add-on coverages selected (e.g. 2 = 2\u00d7 R35 = R70/mo)"
+    },
+    "cow_savings": {
+      "type": "boolean",
+      "default": false,
+      "description": "Member has opted into the cow savings plan (pays to Capitec account monthly)"
+    },
+    "cow_savings_amount": {
+      "type": "number",
+      "default": 0,
+      "description": "Monthly amount member commits to save towards cow purchase"
+    },
+    "agent_name": {
+      "type": "string",
+      "description": "Assigned agent full name"
+    },
+    "agent_email": {
+      "type": "string",
+      "description": "Assigned agent email for notifications"
+    },
+    "agent_phone": {
+      "type": "string",
+      "description": "Assigned agent WhatsApp number (with country code, e.g. 27821234567)"
+    },
+    "whatsapp_linked": {
+      "type": "boolean",
+      "default": false,
+      "description": "Member has linked a WhatsApp number to this profile"
+    },
+    "whatsapp_opt_in": {
+      "type": "boolean",
+      "default": false,
+      "description": "Member has consented to WhatsApp communication"
+    },
+    "whatsapp_language": {
+      "type": "string",
+      "enum": ["en", "zu"],
+      "default": "en",
+      "description": "Preferred WhatsApp language"
+    }
+  },
+  "required": [
+    "full_name",
+    "phone"
+  ]
+}

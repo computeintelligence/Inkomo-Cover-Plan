@@ -1,0 +1,66 @@
+{
+  "name": "Stokvel",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Stokvel group name"
+    },
+    "branch": {
+      "type": "string",
+      "enum": [
+        "ladysmith",
+        "port_shepstone",
+        "nongoma",
+        "durban"
+      ],
+      "description": "Branch this stokvel belongs to"
+    },
+    "combo_id": {
+      "type": "string",
+      "description": "Target CowCombo ID"
+    },
+    "combo_name": {
+      "type": "string",
+      "description": "Name of the target combo (cached)"
+    },
+    "combo_price": {
+      "type": "number",
+      "description": "Total combo price in ZAR"
+    },
+    "monthly_contribution": {
+      "type": "number",
+      "description": "Monthly contribution per member in ZAR"
+    },
+    "main_member_id": {
+      "type": "string",
+      "description": "MemberProfile ID of the main/lead member"
+    },
+    "main_member_name": {
+      "type": "string",
+      "description": "Full name of the main member (cached)"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Stokvel start date"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "completed",
+        "cancelled"
+      ],
+      "default": "active"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "name",
+    "branch",
+    "monthly_contribution"
+  ]
+}

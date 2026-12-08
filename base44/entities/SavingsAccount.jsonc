@@ -1,0 +1,51 @@
+{
+  "name": "SavingsAccount",
+  "type": "object",
+  "properties": {
+    "member_profile_id": {
+      "type": "string",
+      "description": "Reference to MemberProfile"
+    },
+    "member_name": {
+      "type": "string",
+      "description": "Cached member full name"
+    },
+    "member_phone": {
+      "type": "string",
+      "description": "Cached member phone"
+    },
+    "account_number": {
+      "type": "string",
+      "description": "Unique savings account number"
+    },
+    "balance": {
+      "type": "number",
+      "default": 0,
+      "description": "Current verified savings balance in ZAR"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "suspended",
+        "closed"
+      ],
+      "default": "active"
+    },
+    "branch": {
+      "type": "string",
+      "enum": [
+        "ladysmith",
+        "port_shepstone",
+        "nongoma",
+        "durban"
+      ]
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "member_profile_id"
+  ]
+}

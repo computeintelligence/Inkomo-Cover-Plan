@@ -1,0 +1,45 @@
+{
+  "name": "StokveltContribution",
+  "type": "object",
+  "properties": {
+    "stokvel_id": {
+      "type": "string",
+      "description": "Reference to Stokvel"
+    },
+    "stokvel_member_id": {
+      "type": "string",
+      "description": "Reference to StokveltMember"
+    },
+    "month": {
+      "type": "string",
+      "description": "Contribution month YYYY-MM"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Amount contributed in ZAR"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "paid",
+        "pending",
+        "missed"
+      ],
+      "default": "pending"
+    },
+    "payment_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "reference": {
+      "type": "string",
+      "description": "Payment reference"
+    }
+  },
+  "required": [
+    "stokvel_id",
+    "stokvel_member_id",
+    "month",
+    "amount"
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "name": "PrivacyPolicy",
+  "type": "object",
+  "properties": {
+    "version": {
+      "type": "string",
+      "description": "Policy version label e.g. 1.0"
+    },
+    "content": {
+      "type": "string",
+      "description": "Full policy text in Markdown"
+    },
+    "effective_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "is_active": {
+      "type": "boolean",
+      "default": false,
+      "description": "Only one policy should be active at a time"
+    },
+    "updated_by": {
+      "type": "string",
+      "description": "Email of admin who created/updated this version"
+    }
+  },
+  "required": [
+    "version",
+    "content"
+  ]
+}

@@ -1,0 +1,49 @@
+{
+  "name": "StokveltMember",
+  "type": "object",
+  "properties": {
+    "stokvel_id": {
+      "type": "string",
+      "description": "Reference to Stokvel"
+    },
+    "full_name": {
+      "type": "string",
+      "description": "Member first name"
+    },
+    "surname": {
+      "type": "string",
+      "description": "Member surname"
+    },
+    "id_number": {
+      "type": "string",
+      "description": "SA ID number"
+    },
+    "phone": {
+      "type": "string",
+      "description": "Phone number"
+    },
+    "join_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date joined the stokvel"
+    },
+    "is_main_member": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether this member is the main/lead member"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "removed"
+      ],
+      "default": "active"
+    }
+  },
+  "required": [
+    "stokvel_id",
+    "full_name",
+    "surname"
+  ]
+}

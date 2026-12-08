@@ -1,0 +1,57 @@
+{
+  "name": "Cow",
+  "type": "object",
+  "properties": {
+    "tag_number": {
+      "type": "string",
+      "description": "Ear tag / ID number"
+    },
+    "breed": {
+      "type": "string",
+      "description": "Breed of the cow"
+    },
+    "age_years": {
+      "type": "number",
+      "description": "Age in years"
+    },
+    "weight_kg": {
+      "type": "number",
+      "description": "Weight in kg"
+    },
+    "price": {
+      "type": "number",
+      "description": "Selling price in ZAR"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "available",
+        "sold",
+        "reserved",
+        "deceased"
+      ],
+      "default": "available"
+    },
+    "branch": {
+      "type": "string",
+      "enum": [
+        "ladysmith",
+        "port_shepstone",
+        "nongoma",
+        "durban"
+      ],
+      "description": "Branch where the cow is held"
+    },
+    "description": {
+      "type": "string"
+    },
+    "image_url": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "tag_number",
+    "branch",
+    "price"
+  ]
+}

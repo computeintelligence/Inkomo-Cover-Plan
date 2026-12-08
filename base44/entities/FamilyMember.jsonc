@@ -1,0 +1,76 @@
+{
+  "name": "FamilyMember",
+  "type": "object",
+  "properties": {
+    "member_profile_id": {
+      "type": "string",
+      "description": "Reference to MemberProfile"
+    },
+    "full_name": {
+      "type": "string"
+    },
+    "id_number": {
+      "type": "string"
+    },
+    "date_of_birth": {
+      "type": "string",
+      "format": "date"
+    },
+    "relationship": {
+      "type": "string",
+      "enum": [
+        "spouse",
+        "child",
+        "parent",
+        "sibling",
+        "extended"
+      ],
+      "description": "Relationship to main member"
+    },
+    "is_extended": {
+      "type": "boolean",
+      "default": false,
+      "description": "Extended family (extra fee applies)"
+    },
+    "extra_fee": {
+      "type": "number",
+      "default": 0,
+      "description": "Extra monthly fee for extended member"
+    },
+    "plan": {
+      "type": "string",
+      "enum": [
+        "none",
+        "plan_1",
+        "plan_2",
+        "plan_3",
+        "plan_4",
+        "plan_5",
+        "pack_pensioner",
+        "pack_family"
+      ],
+      "default": "none",
+      "description": "Beneficiary's own plan"
+    },
+    "cow_addon": {
+      "type": "boolean",
+      "default": false,
+      "description": "Cow benefit add-on \u2014 family receives 1 cow on a covered event"
+    },
+    "grocery_addon": {
+      "type": "boolean",
+      "default": false,
+      "description": "Grocery cover add-on \u2014 family receives R5,000 grocery payout on a covered event"
+    },
+    "goat_addon": {
+      "type": "boolean",
+      "default": false,
+      "description": "Goat benefit add-on \u2014 family receives 1 goat (worth R3,000) on a covered event"
+    }
+  },
+  "required": [
+    "full_name",
+    "relationship",
+    "member_profile_id"
+  ]
+}

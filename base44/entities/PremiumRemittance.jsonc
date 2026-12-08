@@ -1,0 +1,66 @@
+{
+  "name": "PremiumRemittance",
+  "type": "object",
+  "properties": {
+    "month": {
+      "type": "string",
+      "description": "Month being remitted (YYYY-MM)"
+    },
+    "total_collected": {
+      "type": "number",
+      "description": "Total premiums collected from members for the month"
+    },
+    "total_remitted": {
+      "type": "number",
+      "description": "Amount actually remitted to the insurer"
+    },
+    "remittance_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date payment was sent to insurer"
+    },
+    "deadline_date": {
+      "type": "string",
+      "format": "date",
+      "description": "15th of following month \u2014 statutory deadline"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "remitted",
+        "overdue",
+        "partial"
+      ],
+      "default": "pending"
+    },
+    "insurer_reference": {
+      "type": "string",
+      "description": "Bank/EFT reference for the remittance"
+    },
+    "proof_url": {
+      "type": "string",
+      "description": "Proof of payment to insurer"
+    },
+    "branch": {
+      "type": "string",
+      "enum": [
+        "ladysmith",
+        "port_shepstone",
+        "nongoma",
+        "durban"
+      ]
+    },
+    "notes": {
+      "type": "string"
+    },
+    "recorded_by": {
+      "type": "string",
+      "description": "Admin email who recorded the remittance"
+    }
+  },
+  "required": [
+    "month",
+    "total_collected"
+  ]
+}

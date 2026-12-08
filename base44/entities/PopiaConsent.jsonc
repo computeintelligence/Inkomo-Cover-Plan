@@ -1,0 +1,75 @@
+{
+  "name": "PopiaConsent",
+  "type": "object",
+  "properties": {
+    "member_profile_id": {
+      "type": "string",
+      "description": "Reference to MemberProfile"
+    },
+    "member_name": {
+      "type": "string"
+    },
+    "member_phone": {
+      "type": "string"
+    },
+    "branch": {
+      "type": "string",
+      "enum": [
+        "ladysmith",
+        "port_shepstone",
+        "nongoma",
+        "durban"
+      ]
+    },
+    "read_privacy_policy": {
+      "type": "boolean",
+      "default": false
+    },
+    "consent_processing": {
+      "type": "boolean",
+      "default": false,
+      "description": "Consent to process personal information for membership purposes"
+    },
+    "consent_communication": {
+      "type": "boolean",
+      "default": false,
+      "description": "Consent to SMS, WhatsApp, Email and Telephone communication"
+    },
+    "accepted_at": {
+      "type": "string",
+      "description": "ISO datetime of consent"
+    },
+    "ip_address": {
+      "type": "string"
+    },
+    "device": {
+      "type": "string",
+      "description": "User agent / device fingerprint"
+    },
+    "channel": {
+      "type": "string",
+      "enum": ["app", "whatsapp"],
+      "default": "app",
+      "description": "Channel the consent was captured on"
+    },
+    "policy_version": {
+      "type": "string",
+      "description": "Version of the privacy policy accepted"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "withdrawn"
+      ],
+      "default": "active"
+    },
+    "withdrawn_at": {
+      "type": "string",
+      "description": "ISO datetime consent was withdrawn"
+    }
+  },
+  "required": [
+    "member_profile_id"
+  ]
+}

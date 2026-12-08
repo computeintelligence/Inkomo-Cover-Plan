@@ -1,0 +1,45 @@
+{
+  "name": "PopiaThirdPartyShare",
+  "type": "object",
+  "properties": {
+    "recipient": {
+      "type": "string",
+      "description": "Organisation information shared with"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "funeral_home",
+        "veterinarian",
+        "delivery_partner",
+        "law_enforcement",
+        "insurance_partner",
+        "other"
+      ]
+    },
+    "reason": {
+      "type": "string"
+    },
+    "date_shared": {
+      "type": "string",
+      "format": "date"
+    },
+    "information_shared": {
+      "type": "string",
+      "description": "Description of information shared"
+    },
+    "authorising_employee": {
+      "type": "string"
+    },
+    "member_profile_id": {
+      "type": "string",
+      "description": "Optional reference to affected MemberProfile"
+    }
+  },
+  "required": [
+    "recipient",
+    "reason",
+    "date_shared",
+    "authorising_employee"
+  ]
+}

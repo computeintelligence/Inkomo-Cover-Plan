@@ -1,0 +1,41 @@
+{
+  "name": "Message",
+  "type": "object",
+  "properties": {
+    "member_profile_id": {
+      "type": "string",
+      "description": "Reference to MemberProfile"
+    },
+    "sender_role": {
+      "type": "string",
+      "enum": [
+        "member",
+        "admin"
+      ],
+      "description": "Who sent the message"
+    },
+    "content": {
+      "type": "string"
+    },
+    "is_read": {
+      "type": "boolean",
+      "default": false
+    },
+    "channel": {
+      "type": "string",
+      "enum": ["app", "whatsapp"],
+      "default": "app",
+      "description": "Where the message originated: the member portal or WhatsApp"
+    },
+    "delivered_to_whatsapp": {
+      "type": "boolean",
+      "default": false,
+      "description": "Whether an admin reply was relayed to the member's WhatsApp number"
+    }
+  },
+  "required": [
+    "member_profile_id",
+    "content",
+    "sender_role"
+  ]
+}
