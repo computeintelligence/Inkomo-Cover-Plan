@@ -25,6 +25,57 @@ export function maxMediaBytes(kind: MediaKind): number {
   return kind === "image" ? MAX_IMAGE_BYTES : MAX_DOCUMENT_BYTES;
 }
 
+// ---------------------------------------------------------------------------
+// Chat media: every photo, voice note, video, sticker and document a member
+// sends is kept so the admin chat view can show the original.
+// ---------------------------------------------------------------------------
+
+/** WhatsApp's own ceiling for one media message. */
+export const MAX_CHAT_BYTES = 16 * 1024 * 1024;
+
+const CHAT_IMAGE_TYPES = [...IMAGE_TYPES, "image/gif"];
+const CHAT_AUDIO_TYPES = [
+  "audio/ogg",
+  "audio/mpeg",
+  "audio/mp4",
+  "audio/amr",
+  "audio/aac",
+  "audio/wav",
+  "audio/x-wav",
+  "audio/webm",
+];
+const CHAT_VIDEO_TYPES = ["video/mp4", "video/3gpp", "video/quicktime", "video/webm"];
+const CHAT_DOCUMENT_TYPES = [
+  ...DOCUMENT_TYPES,
+  "text/plain",
+  "text/csv",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  "application/vnd.ms-excel",
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  "application/vnd.ms-powerpoint",
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+  "application/zip",
+];
+
+/** Is this inbound media type one the chat view can display or offer? */
+export function isAllowedChatMedia(mimeType: string, kind: string): boolean {
+  const mime = String(mimeType ?? "").toLowerCase().split(";")[0].trim();
+  switch (kind) {
+    case "image":
+    case "sticker":
+      return CHAT_IMAGE_TYPES.includes(mime);
+    case "audio":
+      return CHAT_AUDIO_TYPES.includes(mime);
+    case "video":
+      return CHAT_VIDEO_TYPES.includes(mime);
+    case "document":
+      return CHAT_DOCUMENT_TYPES.includes(mime);
+    default:
+      return false;
+  }
+}
+
 export function mediaExtension(mimeType: string): string {
   switch (String(mimeType ?? "").toLowerCase().split(";")[0].trim()) {
     case "image/jpeg":
@@ -33,8 +84,37 @@ export function mediaExtension(mimeType: string): string {
       return "png";
     case "image/webp":
       return "webp";
+    case "image/gif":
+      return "gif";
     case "application/pdf":
       return "pdf";
+    case "audio/ogg":
+      return "ogg";
+    case "audio/mpeg":
+      return "mp3";
+    case "audio/mp4":
+      return "m4a";
+    case "audio/amr":
+      return "amr";
+    case "audio/aac":
+      return "aac";
+    case "audio/wav":
+    case "audio/x-wav":
+      return "wav";
+    case "audio/webm":
+      return "weba";
+    case "video/mp4":
+      return "mp4";
+    case "video/3gpp":
+      return "3gp";
+    case "video/quicktime":
+      return "mov";
+    case "video/webm":
+      return "webm";
+    case "text/plain":
+      return "txt";
+    case "text/csv":
+      return "csv";
     default:
       return "bin";
   }

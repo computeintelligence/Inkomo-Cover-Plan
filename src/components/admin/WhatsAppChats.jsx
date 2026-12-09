@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Loader2, MessageCircle, MessageSquarePlus, Search, Send } from "lucide-react";
+import { FileText, Loader2, MessageCircle, MessageSquarePlus, Search, Send } from "lucide-react";
 import { toast } from "sonner";
 import WhatsAppNewChatDialog from "@/components/admin/WhatsAppNewChatDialog";
 
@@ -25,10 +25,55 @@ function chatTime(value) {
 
 const MEDIA_TYPES = new Set(["image", "video", "audio", "document", "sticker"]);
 
+const MEDIA_LABELS = {
+  image: "Photo",
+  sticker: "Sticker",
+  video: "Video",
+  audio: "Voice note",
+  document: "Document",
+};
+
 function bubbleText(row) {
   const preview = row.preview || "";
-  if (row.type && MEDIA_TYPES.has(row.type)) return preview ? `[${row.type}] ${preview}` : `[${row.type}]`;
+  if (row.type && MEDIA_TYPES.has(row.type)) {
+    const label = MEDIA_LABELS[row.type] || "Media";
+    if (!preview || preview === `[${row.type}]`) return label;
+    return `${label} · ${preview}`;
+  }
   return preview || "[message]";
+}
+
+/** Show the original file a member sent, not a "[image]" placeholder. */
+function MediaBubble({ row }) {
+  const url = row.media_url;
+  if (!url) return null;
+  if (row.type === "image" || row.type === "sticker") {
+    return (
+      <a href={url} target="_blank" rel="noreferrer" className="block">
+        <img
+          src={url}
+          alt={row.media_name || "WhatsApp photo"}
+          loading="lazy"
+          className="rounded-md max-h-64 max-w-full w-auto"
+        />
+      </a>
+    );
+  }
+  if (row.type === "video") {
+    return <video src={url} controls className="rounded-md max-h-64 max-w-full" />;
+  }
+  if (row.type === "audio") {
+    return <audio src={url} controls className="w-60 max-w-full" />;
+  }
+  if (row.type === "document") {
+    return (
+      <a href={url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs underline">
+        <FileText className="w-3.5 h-3.5 shrink-0" />
+        <span className="truncate">{row.media_name || "Document"}</span>
+      </a>
+    );
+  }
+  return null;
 }
 
 function bubbleTime(value) {
@@ -340,7 +385,16 @@ export default function WhatsAppChats({
                                 : "bg-primary text-primary-foreground"
                             }`}
                           >
-                            <p className="whitespace-pre-wrap break-words">{bubbleText(row)}</p>
+                            {row.media_url && MEDIA_TYPES.has(row.type) ? (
+                              <>
+                                <MediaBubble row={row} />
+                                {row.preview && row.preview !== `[${row.type}]` && (
+                                  <p className="text-xs mt-1 whitespace-pre-wrap break-words">{row.preview}</p>
+                                )}
+                              </>
+                            ) : (
+                              <p className="whitespace-pre-wrap break-words">{bubbleText(row)}</p>
+                            )}
                             <p
                               className={`text-[10px] mt-0.5 text-right ${
                                 inbound ? "text-muted-foreground" : "text-primary-foreground/70"
