@@ -171,9 +171,11 @@ async function reply(staff: Staff, payload: Record<string, any>) {
   const inWindow = await insideWindow(waId);
   let delivered = false;
   let mode: "text" | "template" = "text";
+  let reason: string | null = null;
 
   if (inWindow) {
     delivered = await sendText(waId, content);
+    reason = delivered ? null : "send_failed";
   } else {
     mode = "template";
     const result = await queueNotification(db, {
@@ -183,6 +185,7 @@ async function reply(staff: Staff, payload: Record<string, any>) {
       dedupeKey: `admin_reply:${message?.id ?? crypto.randomUUID()}`,
     });
     delivered = result.status === "sent";
+    reason = delivered ? null : result.reason ?? "send_failed";
   }
 
   if (delivered && message?.id) {
@@ -193,9 +196,10 @@ async function reply(staff: Staff, payload: Record<string, any>) {
     message_id: message?.id ?? null,
     mode,
     delivered,
+    reason,
   });
 
-  return { delivered, mode, message_id: message?.id ?? null };
+  return { delivered, mode, reason, message_id: message?.id ?? null };
 }
 
 async function sendText(waId: string, content: string): Promise<boolean> {

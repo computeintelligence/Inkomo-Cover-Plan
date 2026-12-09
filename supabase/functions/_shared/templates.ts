@@ -109,6 +109,20 @@ export function buildTemplateText(
   });
 }
 
+/**
+ * Readable form of a template from its positional params, for the wa_messages
+ * preview so the admin chat shows the wording instead of "[template:name]".
+ */
+export function templatePreview(name: string, params: string[], language: string): string {
+  const definition = TEMPLATES[name];
+  if (!definition) return `[template:${name}]`;
+  const values: Record<string, string> = {};
+  definition.params.forEach((key, index) => {
+    values[key] = params[index] ?? "";
+  });
+  return buildTemplateText(name, values, language) || `[template:${name}]`;
+}
+
 /** Human-readable status for the claim/credit templates. */
 export function statusLabel(status: string): string {
   const clean = String(status ?? "").replace(/_/g, " ").trim();

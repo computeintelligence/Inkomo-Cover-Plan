@@ -37,10 +37,25 @@ function bubbleText(row) {
   const preview = row.preview || "";
   if (row.type && MEDIA_TYPES.has(row.type)) {
     const label = MEDIA_LABELS[row.type] || "Media";
-    if (!preview || preview === `[${row.type}]`) return label;
-    return `${label} · ${preview}`;
+    if (preview && preview !== `[${row.type}]`) return `${label} · ${preview}`;
+    // Older media was logged as a placeholder and its file was never kept.
+    return row.media_url ? label : `${label} · file not saved`;
   }
+  // Rows logged before templates kept their wording: show the name, not the marker.
+  const template = preview.match(/^\[template:([a-z0-9_]+)\]$/i);
+  if (template) return `Template · ${template[1].replace(/_/g, " ")}`;
   return preview || "[message]";
+}
+
+/** Why a reply did not reach the member, in the admin's words. */
+function deliveryError(result) {
+  if (result?.reason === "Template not approved in Meta yet, and this chat's 24h window is closed") {
+    return "Not delivered — the WhatsApp reply template isn't approved in Meta yet and the 24-hour reply window is closed";
+  }
+  if (result?.mode === "template") {
+    return "Not delivered — WhatsApp needs an approved reply template for this chat";
+  }
+  return "Reply saved but WhatsApp delivery failed";
 }
 
 /** Show the original file a member sent, not a "[image]" placeholder. */
@@ -216,7 +231,7 @@ export default function WhatsAppChats({
       if (result?.delivered) {
         toast.success(result.mode === "template" ? "Reply queued as a WhatsApp template" : "Reply sent on WhatsApp");
       } else {
-        toast.error("Reply saved but WhatsApp delivery failed");
+        toast.error(deliveryError(result));
       }
       await whatsappAdmin("markRead", { member_profile_id: activeChat.member.id }, { silent: true });
       setText("");
@@ -377,7 +392,7 @@ export default function WhatsAppChats({
                             </span>
                           </div>
                         )}
-                        <div className={`flex ${inbound ? "justify-start" : "justify-end"}`}>
+                        <div className={`flex flex-col ${inbound ? "items-start" : "items-end"}`}>
                           <div
                             className={`max-w-[78%] rounded-lg px-3 py-1.5 text-sm ${
                               inbound
@@ -403,6 +418,9 @@ export default function WhatsAppChats({
                               {bubbleTime(row.created_at)}
                             </p>
                           </div>
+                          {!inbound && row.status === "failed" && (
+                            <span className="text-[10px] text-destructive mt-0.5">Not delivered</span>
+                          )}
                         </div>
                       </React.Fragment>
                     );
