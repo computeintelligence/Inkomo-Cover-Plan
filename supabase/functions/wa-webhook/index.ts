@@ -14,8 +14,10 @@ import { callBot } from "../_shared/botApi.ts";
 import {
   downloadWhatsappMedia,
   getWhatsappMedia,
+  isAllowedChatMedia,
   isAllowedMedia,
   maxMediaBytes,
+  MAX_CHAT_BYTES,
   mediaObjectPath,
 } from "../_shared/media.ts";
 import type { Outbound } from "../_shared/meta.ts";
@@ -99,6 +101,10 @@ async function processMessage(message: any): Promise<void> {
   const firstDelivery = await logInbound(waId, message);
   if (!firstDelivery) return;
 
+  // Keep the original file so the admin chat view shows the photo, plays the
+  // voice note or opens the document instead of a masked "[image]" preview.
+  await attachInboundMedia(waId, message);
+
   await touchSession(waId);
 
   // Cost and abuse guard: a number that floods the bot is logged and ignored
@@ -169,6 +175,46 @@ async function logInbound(waId: string, message: any): Promise<boolean> {
   if (error.code === "23505") return false;
   console.error("wa_inbound_log_failed", error.code, error.message);
   return false;
+}
+
+const CHAT_MEDIA_TYPES = new Set(["image", "video", "audio", "document", "sticker"]);
+
+/**
+ * Store the original media on the inbound log row. Never throws: a failed
+ * download leaves the masked preview in place and the bot keeps working.
+ */
+async function attachInboundMedia(waId: string, message: any): Promise<void> {
+  const kind = String(message?.type ?? "");
+  if (!CHAT_MEDIA_TYPES.has(kind)) return;
+  const media = message?.[kind];
+  const mediaId = media?.id;
+  if (!mediaId) return;
+  try {
+    const info = await getWhatsappMedia(mediaId);
+    const mime = info.mimeType || media.mime_type || "";
+    if (!isAllowedChatMedia(mime, kind)) return;
+    const bytes = await downloadWhatsappMedia(info.url, MAX_CHAT_BYTES);
+    const path = mediaObjectPath(waId, mime);
+    const { error } = await db.storage.from("whatsapp-media").upload(path, bytes, {
+      contentType: mime,
+      upsert: false,
+    });
+    if (error) {
+      console.error("wa_chat_media_upload_failed", error.message);
+      return;
+    }
+    const url = db.storage.from("whatsapp-media").getPublicUrl(path).data.publicUrl;
+    const { error: updateError } = await db.from("wa_messages").update({
+      media_url: url,
+      media_mime: mime,
+      media_name: media.filename ?? null,
+    }).eq("wa_message_id", message.id);
+    if (updateError) {
+      console.error("wa_chat_media_update_failed", updateError.code, updateError.message);
+    }
+  } catch (error) {
+    console.error("wa_chat_media_failed", (error as Error)?.message);
+  }
 }
 
 /** Per-number bot switch; a missing row or column default means the bot is on. */

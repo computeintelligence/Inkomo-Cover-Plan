@@ -7,8 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Loader2, MessageCircle, Search, Send } from "lucide-react";
+import { FileText, Loader2, MessageCircle, MessageSquarePlus, Search, Send } from "lucide-react";
 import { toast } from "sonner";
+import WhatsAppNewChatDialog from "@/components/admin/WhatsAppNewChatDialog";
 
 function chatTime(value) {
   if (!value) return "";
@@ -24,10 +25,70 @@ function chatTime(value) {
 
 const MEDIA_TYPES = new Set(["image", "video", "audio", "document", "sticker"]);
 
+const MEDIA_LABELS = {
+  image: "Photo",
+  sticker: "Sticker",
+  video: "Video",
+  audio: "Voice note",
+  document: "Document",
+};
+
 function bubbleText(row) {
   const preview = row.preview || "";
-  if (row.type && MEDIA_TYPES.has(row.type)) return preview ? `[${row.type}] ${preview}` : `[${row.type}]`;
+  if (row.type && MEDIA_TYPES.has(row.type)) {
+    const label = MEDIA_LABELS[row.type] || "Media";
+    if (preview && preview !== `[${row.type}]`) return `${label} · ${preview}`;
+    // Older media was logged as a placeholder and its file was never kept.
+    return row.media_url ? label : `${label} · file not saved`;
+  }
+  // Rows logged before templates kept their wording: show the name, not the marker.
+  const template = preview.match(/^\[template:([a-z0-9_]+)\]$/i);
+  if (template) return `Template · ${template[1].replace(/_/g, " ")}`;
   return preview || "[message]";
+}
+
+/** Why a reply did not reach the member, in the admin's words. */
+function deliveryError(result) {
+  if (result?.reason === "Template not approved in Meta yet, and this chat's 24h window is closed") {
+    return "Not delivered — the WhatsApp reply template isn't approved in Meta yet and the 24-hour reply window is closed";
+  }
+  if (result?.mode === "template") {
+    return "Not delivered — WhatsApp needs an approved reply template for this chat";
+  }
+  return "Reply saved but WhatsApp delivery failed";
+}
+
+/** Show the original file a member sent, not a "[image]" placeholder. */
+function MediaBubble({ row }) {
+  const url = row.media_url;
+  if (!url) return null;
+  if (row.type === "image" || row.type === "sticker") {
+    return (
+      <a href={url} target="_blank" rel="noreferrer" className="block">
+        <img
+          src={url}
+          alt={row.media_name || "WhatsApp photo"}
+          loading="lazy"
+          className="rounded-md max-h-64 max-w-full w-auto"
+        />
+      </a>
+    );
+  }
+  if (row.type === "video") {
+    return <video src={url} controls className="rounded-md max-h-64 max-w-full" />;
+  }
+  if (row.type === "audio") {
+    return <audio src={url} controls className="w-60 max-w-full" />;
+  }
+  if (row.type === "document") {
+    return (
+      <a href={url} target="_blank" rel="noreferrer" className="flex items-center gap-1.5 text-xs underline">
+        <FileText className="w-3.5 h-3.5 shrink-0" />
+        <span className="truncate">{row.media_name || "Document"}</span>
+      </a>
+    );
+  }
+  return null;
 }
 
 function bubbleTime(value) {
@@ -59,6 +120,7 @@ export default function WhatsAppChats({
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [botBusy, setBotBusy] = useState(false);
+  const [newChatOpen, setNewChatOpen] = useState(false);
   const threadRef = useRef(null);
 
   const { data: sessions = [], refetch: refetchSessions } = useQuery({
@@ -169,7 +231,7 @@ export default function WhatsAppChats({
       if (result?.delivered) {
         toast.success(result.mode === "template" ? "Reply queued as a WhatsApp template" : "Reply sent on WhatsApp");
       } else {
-        toast.error("Reply saved but WhatsApp delivery failed");
+        toast.error(deliveryError(result));
       }
       await whatsappAdmin("markRead", { member_profile_id: activeChat.member.id }, { silent: true });
       setText("");
@@ -179,6 +241,12 @@ export default function WhatsAppChats({
       toast.error(error.message);
     }
     setBusy(false);
+  };
+
+  const onNewChatSent = () => {
+    queryClient.invalidateQueries({ queryKey: ["wa-messages"] });
+    queryClient.invalidateQueries({ queryKey: ["wa-thread"] });
+    onReplied?.();
   };
 
   const activeBotEnabled = activeChat
@@ -200,10 +268,13 @@ export default function WhatsAppChats({
 
   return (
     <Card>
-      <CardHeader className="pb-2">
+      <CardHeader className="pb-2 flex flex-row items-center justify-between gap-2">
         <CardTitle className="text-sm flex items-center gap-2">
           <MessageCircle className="w-4 h-4" /> Recent chats ({chats.length})
         </CardTitle>
+        <Button size="sm" variant="outline" className="gap-1 shrink-0" onClick={() => setNewChatOpen(true)}>
+          <MessageSquarePlus className="w-3.5 h-3.5" /> New chat
+        </Button>
       </CardHeader>
       <CardContent>
         <div className="grid grid-cols-1 md:grid-cols-[280px_minmax(0,1fr)] border rounded-lg overflow-hidden">
@@ -321,7 +392,7 @@ export default function WhatsAppChats({
                             </span>
                           </div>
                         )}
-                        <div className={`flex ${inbound ? "justify-start" : "justify-end"}`}>
+                        <div className={`flex flex-col ${inbound ? "items-start" : "items-end"}`}>
                           <div
                             className={`max-w-[78%] rounded-lg px-3 py-1.5 text-sm ${
                               inbound
@@ -329,7 +400,16 @@ export default function WhatsAppChats({
                                 : "bg-primary text-primary-foreground"
                             }`}
                           >
-                            <p className="whitespace-pre-wrap break-words">{bubbleText(row)}</p>
+                            {row.media_url && MEDIA_TYPES.has(row.type) ? (
+                              <>
+                                <MediaBubble row={row} />
+                                {row.preview && row.preview !== `[${row.type}]` && (
+                                  <p className="text-xs mt-1 whitespace-pre-wrap break-words">{row.preview}</p>
+                                )}
+                              </>
+                            ) : (
+                              <p className="whitespace-pre-wrap break-words">{bubbleText(row)}</p>
+                            )}
                             <p
                               className={`text-[10px] mt-0.5 text-right ${
                                 inbound ? "text-muted-foreground" : "text-primary-foreground/70"
@@ -338,6 +418,9 @@ export default function WhatsAppChats({
                               {bubbleTime(row.created_at)}
                             </p>
                           </div>
+                          {!inbound && row.status === "failed" && (
+                            <span className="text-[10px] text-destructive mt-0.5">Not delivered</span>
+                          )}
                         </div>
                       </React.Fragment>
                     );
@@ -373,6 +456,13 @@ export default function WhatsAppChats({
           </div>
         </div>
       </CardContent>
+      <WhatsAppNewChatDialog
+        open={newChatOpen}
+        onOpenChange={setNewChatOpen}
+        links={links}
+        members={members}
+        onSent={onNewChatSent}
+      />
     </Card>
   );
 }

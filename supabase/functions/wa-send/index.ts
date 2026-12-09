@@ -6,6 +6,7 @@
 
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { buildMetaPayload, type Outbound, previewOfOutbound, sendToMeta } from "../_shared/meta.ts";
+import { templatePreview } from "../_shared/templates.ts";
 import { json, maskPreview, normaliseWaId, requireEnv, timingSafeEqual } from "../_shared/util.ts";
 
 const db = createClient(
@@ -71,12 +72,17 @@ async function isInsideWindow(waId: string): Promise<boolean> {
 }
 
 async function logOutbound(waId: string, message: Outbound, result: { ok: boolean; id?: string; error?: string }): Promise<void> {
+  // Templates are logged with their real wording so the admin chat shows what
+  // the member received instead of a "[template:name]" placeholder.
+  const preview = message.type === "template"
+    ? templatePreview(message.name, message.params, message.language)
+    : previewOfOutbound(message);
   const { error } = await db.from("wa_messages").insert({
     wa_id: waId,
     direction: "out",
     wa_message_id: result.id ?? null,
     type: message.type,
-    preview: maskPreview(previewOfOutbound(message)),
+    preview: maskPreview(preview),
     status: result.ok ? "sent" : "failed",
   });
   if (error) console.error("wa_outbound_log_failed", error.code, error.message);

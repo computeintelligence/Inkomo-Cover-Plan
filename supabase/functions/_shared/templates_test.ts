@@ -1,4 +1,4 @@
-import { buildTemplateParams, buildTemplateText, isKnownTemplate, statusLabel, TEMPLATES } from "./templates.ts";
+import { buildTemplateParams, buildTemplateText, isKnownTemplate, statusLabel, TEMPLATES, templatePreview } from "./templates.ts";
 
 function assertEquals(actual: unknown, expected: unknown): void {
   const a = JSON.stringify(actual);
@@ -70,6 +70,14 @@ Deno.test("templates: fallback text fills the same placeholders in both language
   );
   assertEquals(buildTemplateText("proof_verified", { first_name: "Thabo" }, "zu").includes("Thabo"), true);
   assertEquals(buildTemplateText("premium_reminder", {}, "en").includes("{"), false);
+});
+
+Deno.test("templates: preview renders the positional params as readable copy", () => {
+  assertEquals(
+    templatePreview("admin_reply_outside_window", ["Thabo", "We will call you"], "en"),
+    "Hi Thabo, our team replied to your message: We will call you. Reply to continue the conversation. Reply STOP to opt out.",
+  );
+  assertEquals(templatePreview("marketing_blast", [], "en"), "[template:marketing_blast]");
 });
 
 Deno.test("statusLabel: humanises status values", () => {

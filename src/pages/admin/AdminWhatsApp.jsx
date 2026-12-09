@@ -6,10 +6,11 @@ import WhatsAppChats from "@/components/admin/WhatsAppChats";
 import WhatsAppRequests from "@/components/admin/WhatsAppRequests";
 import WhatsAppHandovers from "@/components/admin/WhatsAppHandovers";
 import WhatsAppNotifications from "@/components/admin/WhatsAppNotifications";
+import WhatsAppReminders from "@/components/admin/WhatsAppReminders";
 import WhatsAppChannelSettings from "@/components/admin/WhatsAppChannelSettings";
 import { Card, CardContent } from "@/components/ui/card";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { MessageCircle, Users, ShieldCheck, ShieldOff, Bell, Inbox, Handshake, Settings } from "lucide-react";
+import { MessageCircle, Users, ShieldCheck, ShieldOff, Bell, Inbox, Handshake, Settings, BellRing } from "lucide-react";
 
 function StatCard({ icon: Icon, label, value, hint }) {
   return (
@@ -127,6 +128,9 @@ export default function AdminWhatsApp() {
             <MessageCircle className="w-3.5 h-3.5" /> Recent chats
             <span className="text-[10px] text-muted-foreground">{chatCount}</span>
           </TabsTrigger>
+          <TabsTrigger value="reminders" className="gap-1.5 py-1.5">
+            <BellRing className="w-3.5 h-3.5" /> Reminders
+          </TabsTrigger>
           <TabsTrigger value="handovers" className="gap-1.5 py-1.5">
             <Handshake className="w-3.5 h-3.5" /> Handover queue
             <span className="text-[10px] text-muted-foreground">{handovers.length}</span>
@@ -153,6 +157,10 @@ export default function AdminWhatsApp() {
             selectedWaId={activeWaId}
             onSelectChat={setActiveWaId}
           />
+        </TabsContent>
+
+        <TabsContent value="reminders">
+          <WhatsAppReminders />
         </TabsContent>
 
         <TabsContent value="handovers">

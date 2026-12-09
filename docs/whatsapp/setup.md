@@ -73,6 +73,7 @@ WhatsApp -> Meta Cloud API -> wa-webhook (signature check, dedupe)
 | `supabase/migrations/20261203120000_whatsapp_channel_phase2.sql` | Lookup indexes and the `payment-proofs` / `claim-documents` storage buckets |
 | `supabase/migrations/20261203140000_whatsapp_channel_phase3_config.sql` | Phase 3 settings, lookup indexes and optional `channel` markers on cow orders and credit requests |
 | `supabase/migrations/20261203160000_whatsapp_channel_phase4_notifications.sql` | Phase 4 notification switches, queue columns, staff read policies and the inbound rate limit |
+| `supabase/migrations/20261209120000_whatsapp_chat_media.sql` | Chat media columns on `wa_messages` and the public `whatsapp-media` bucket |
 | `supabase/functions/wa-webhook/` | Meta verification + signed inbound webhook + media download/upload |
 | `supabase/functions/wa-send/` | Single outbound sender |
 | `supabase/functions/wa-notify/` | Approved template notifications (queue, dedupe, flush) |
@@ -193,6 +194,11 @@ and uploads them to the same public storage buckets the web app uses:
 `payment-proofs` and `claim-documents` (the Phase 2 migration creates them if
 they are missing). Limits enforced in `_shared/media.ts`: JPEG/PNG/WebP up to
 5 MB, plus PDF up to 10 MB. Anything else is refused with a friendly message.
+
+Every inbound photo, voice note, video, sticker and document is also kept in
+the public `whatsapp-media` bucket (16 MB cap) and linked from
+`wa_messages.media_url`, so the admin chat view shows the original file instead
+of a `[image]` / `[audio]` placeholder.
 
 The Bot API only accepts a file URL that starts with its own project's public
 bucket prefix, so a caller cannot attach an arbitrary external link to a payment

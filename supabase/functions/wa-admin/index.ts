@@ -9,13 +9,16 @@
 //   { action: "notify", member_profile_id, template, params, dedupe_key? }
 //   { action: "process" }                             flush queued notifications
 //   { action: "runReminders", force? }                run premium/waiting reminders now
+//   { action: "sendNumbers", wa_ids, content }        start a chat with one or more numbers
+//   { action: "sendReminders", member_profile_ids }   send payment reminders to chosen members
 //
 // A reply inside the 24-hour customer service window is sent as text; outside
 // it, the approved `admin_reply_outside_window` template is used.
 
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
+import { monthlyPremium } from "../_shared/catalogue.ts";
 import { queueNotification, processQueue } from "../_shared/notify.ts";
-import { runReminders } from "../_shared/reminders.ts";
+import { dayKey, monthKey, monthLabel, runReminders } from "../_shared/reminders.ts";
 import { newId, normaliseWaId, requireEnv } from "../_shared/util.ts";
 
 const db = createClient(
@@ -83,6 +86,10 @@ Deno.serve(async (req) => {
         return json({ ok: true, data: await processQueue(db, 20) });
       case "runReminders":
         return json({ ok: true, data: await runReminders(db, { force: payload.force === true }) });
+      case "sendNumbers":
+        return json({ ok: true, data: await sendNumbers(staff, payload) });
+      case "sendReminders":
+        return json({ ok: true, data: await sendReminders(staff, payload) });
       default:
         return json({ ok: false, error: "unknown_action" }, 400);
     }
@@ -110,7 +117,7 @@ async function memberFor(staff: Staff, memberProfileId: unknown) {
   const id = String(memberProfileId ?? "");
   if (!id) throw new Error("member_profile_id_required");
   const { data: member } = await db.from("member_profiles")
-    .select("id,full_name,phone,branch")
+    .select("id,full_name,phone,branch,account_number,plan,plans,grocery_addon,grocery_addon_qty,goat_addon,goat_addon_qty")
     .eq("id", id)
     .maybeSingle();
   if (!member) throw new Error("member_not_found");
@@ -164,9 +171,11 @@ async function reply(staff: Staff, payload: Record<string, any>) {
   const inWindow = await insideWindow(waId);
   let delivered = false;
   let mode: "text" | "template" = "text";
+  let reason: string | null = null;
 
   if (inWindow) {
     delivered = await sendText(waId, content);
+    reason = delivered ? null : "send_failed";
   } else {
     mode = "template";
     const result = await queueNotification(db, {
@@ -176,6 +185,7 @@ async function reply(staff: Staff, payload: Record<string, any>) {
       dedupeKey: `admin_reply:${message?.id ?? crypto.randomUUID()}`,
     });
     delivered = result.status === "sent";
+    reason = delivered ? null : result.reason ?? "send_failed";
   }
 
   if (delivered && message?.id) {
@@ -186,9 +196,10 @@ async function reply(staff: Staff, payload: Record<string, any>) {
     message_id: message?.id ?? null,
     mode,
     delivered,
+    reason,
   });
 
-  return { delivered, mode, message_id: message?.id ?? null };
+  return { delivered, mode, reason, message_id: message?.id ?? null };
 }
 
 async function sendText(waId: string, content: string): Promise<boolean> {
@@ -204,6 +215,152 @@ async function sendText(waId: string, content: string): Promise<boolean> {
   } catch (error) {
     console.error("wa_admin_reply_send_failed", (error as Error)?.message);
     return false;
+  }
+}
+
+/** Start a chat with one or more numbers from the admin portal. */
+async function sendNumbers(staff: Staff, payload: Record<string, any>) {
+  const content = String(payload.content ?? "").trim().slice(0, 4000);
+  if (!content) throw new Error("content_required");
+
+  const raw = Array.isArray(payload.wa_ids) ? payload.wa_ids : [];
+  const waIds = [...new Set(raw.map((id) => normaliseWaId(String(id ?? ""))).filter(Boolean))].slice(0, 50);
+  if (!waIds.length) throw new Error("recipients_required");
+
+  const results = [];
+  for (const waId of waIds) {
+    results.push(await sendToNumber(staff, waId, content));
+  }
+
+  const count = (status: string) => results.filter((row) => row.status === status).length;
+  return { results, sent: count("sent"), queued: count("queued"), skipped: count("skipped") };
+}
+
+async function sendToNumber(staff: Staff, waId: string, content: string) {
+  const { data: link } = await db.from("wa_links")
+    .select("member_profile_id,opt_in")
+    .eq("wa_id", waId)
+    .maybeSingle();
+
+  // Not linked to a member yet: message the number directly. Inside the 24-hour
+  // window a plain text is delivered; outside it the approved reply template is
+  // used, which WhatsApp allows to a number that has not chatted to us yet.
+  if (!link?.member_profile_id) {
+    if (await insideWindow(waId)) {
+      const delivered = await sendText(waId, content);
+      return {
+        wa_id: waId,
+        name: null,
+        status: delivered ? "sent" : "skipped",
+        mode: "text",
+        reason: delivered ? null : "send_failed",
+      };
+    }
+    const queued = await queueNotification(db, {
+      waId,
+      template: "admin_reply_outside_window",
+      params: { first_name: "there", reply: content },
+      allowUnlinked: true,
+    });
+    return { wa_id: waId, name: null, status: queued.status, mode: "template", reason: queued.reason ?? null };
+  }
+
+  const { data: member } = await db.from("member_profiles")
+    .select("id,full_name,branch")
+    .eq("id", link.member_profile_id)
+    .maybeSingle();
+  if (!member) return { wa_id: waId, status: "skipped", reason: "member_not_found" };
+  if (staff.role === "branch_operator" && staff.branch && member.branch !== staff.branch) {
+    return { wa_id: waId, status: "skipped", reason: "forbidden_branch" };
+  }
+  if (!link.opt_in) return { wa_id: waId, status: "skipped", reason: "opted_out" };
+
+  const { data: message, error } = await db.from("messages").insert({
+    id: newId(),
+    member_profile_id: member.id,
+    sender_role: "admin",
+    content,
+    is_read: true,
+    channel: "whatsapp",
+    delivered_to_whatsapp: false,
+  }).select("id").single();
+  if (error) return { wa_id: waId, status: "skipped", reason: "message_write_failed" };
+
+  let status: "sent" | "queued" | "skipped" = "skipped";
+  let mode: "text" | "template" = "text";
+  let reason: string | null = null;
+
+  if (await insideWindow(waId)) {
+    const delivered = await sendText(waId, content);
+    status = delivered ? "sent" : "skipped";
+    reason = delivered ? null : "send_failed";
+  } else {
+    mode = "template";
+    const queued = await queueNotification(db, {
+      memberProfileId: member.id,
+      template: "admin_reply_outside_window",
+      params: { first_name: String(member.full_name ?? "").trim().split(/\s+/)[0] ?? "", reply: content },
+      dedupeKey: `admin_new:${message?.id ?? crypto.randomUUID()}`,
+    });
+    status = queued.status;
+    reason = queued.reason ?? null;
+  }
+
+  if (status === "sent" && message?.id) {
+    await db.from("messages").update({ delivered_to_whatsapp: true }).eq("id", message.id);
+  }
+
+  await audit(staff, member.id, "new_chat", { wa_id: waId, mode, status, reason });
+  return { wa_id: waId, name: member.full_name ?? null, status, mode, reason };
+}
+
+/** Send the approved premium reminder to the members staff selected. */
+async function sendReminders(staff: Staff, payload: Record<string, any>) {
+  const raw = Array.isArray(payload.member_profile_ids) ? payload.member_profile_ids : [];
+  const ids = [...new Set(raw.map((id) => String(id ?? "").trim()).filter(Boolean))].slice(0, 200);
+  if (!ids.length) throw new Error("members_required");
+
+  const now = new Date();
+  const month = monthKey(now);
+  const results = [];
+  for (const id of ids) {
+    results.push(await sendReminderTo(staff, id, month, now));
+  }
+
+  const count = (status: string) => results.filter((row) => row.status === status).length;
+  return { month, results, sent: count("sent"), queued: count("queued"), skipped: count("skipped") };
+}
+
+async function sendReminderTo(staff: Staff, memberId: string, month: string, now: Date) {
+  try {
+    const member = await memberFor(staff, memberId);
+    const queued = await queueNotification(db, {
+      memberProfileId: member.id,
+      template: "premium_reminder",
+      params: {
+        amount: monthlyPremium(member),
+        month: monthLabel(month),
+        reference: member.account_number ?? "",
+      },
+      // One manual reminder per member per day; the scheduled job has its own key.
+      dedupeKey: `premium_manual:${member.id}:${month}:${dayKey(now)}`,
+      // Members who have never chatted to the bot still get the reminder on
+      // their profile number; an explicit opt-out is still respected.
+      allowUnlinked: true,
+    });
+    await audit(staff, member.id, "payment_reminder", {
+      month,
+      result: queued.status,
+      reason: queued.reason ?? null,
+    });
+    return {
+      member_profile_id: member.id,
+      name: member.full_name ?? null,
+      status: queued.status,
+      reason: queued.reason ?? null,
+    };
+  } catch (error) {
+    return { member_profile_id: memberId, status: "skipped", reason: (error as Error)?.message ?? "failed" };
   }
 }
 
