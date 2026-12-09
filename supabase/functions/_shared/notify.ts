@@ -19,6 +19,12 @@ export interface NotifyRequest {
   params?: Record<string, unknown>;
   dedupeKey?: string | null;
   scheduledFor?: string | null;
+  /**
+   * Send to a number that has no opt-in link yet (staff typing a new number, or
+   * a member whose profile number has never chatted to the bot). An explicit
+   * opt-out is still respected.
+   */
+  allowUnlinked?: boolean;
 }
 
 export interface NotifyResult {
@@ -40,7 +46,7 @@ function enabled(value: string | null, fallback: boolean): boolean {
 }
 
 interface Target {
-  member: { id: string; full_name?: string | null };
+  member: { id: string | null; full_name?: string | null };
   waId: string;
   language: "en" | "zu";
 }
@@ -71,7 +77,12 @@ async function resolveTarget(db: Db, req: NotifyRequest): Promise<Target | strin
       member = data ?? null;
     }
   }
-  if (!member) return "member_not_found";
+  if (!member) {
+    if (req.allowUnlinked && waId) {
+      return { member: { id: null, full_name: null }, waId, language: "en" };
+    }
+    return "member_not_found";
+  }
 
   let link: { wa_id: string; opt_in: boolean; language: string } | null = null;
   if (waId) {
@@ -88,7 +99,17 @@ async function resolveTarget(db: Db, req: NotifyRequest): Promise<Target | strin
       .maybeSingle();
     link = data ?? null;
   }
-  if (!link) return "not_linked";
+  if (!link) {
+    if (!req.allowUnlinked) return "not_linked";
+    const fallback = waId || normaliseWaId(phoneVariants(String(member.phone ?? ""))[0] ?? "");
+    if (!fallback) return "no_number";
+    const { data: preference } = await db.from("popia_communication_preferences")
+      .select("whatsapp")
+      .eq("member_profile_id", member.id)
+      .maybeSingle();
+    if (preference && preference.whatsapp === false) return "preference_off";
+    return { member, waId: fallback, language: "en" };
+  }
   if (!link.opt_in) return "opted_out";
 
   // The privacy centre's communication preference is a second opt-out: a

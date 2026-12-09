@@ -83,9 +83,20 @@ export default function WhatsAppNewChatDialog({ open, onOpenChange, links = [], 
     [selected, manualNumbers],
   );
 
+  const filteredIds = useMemo(() => filtered.map((row) => row.wa_id), [filtered]);
+  const allFilteredSelected = filtered.length > 0 && filteredIds.every((id) => selected.includes(id));
+
   const toggle = (waId, checked) => {
     setSelected((current) =>
       checked ? [...new Set([...current, waId])] : current.filter((value) => value !== waId),
+    );
+  };
+
+  const toggleAll = (checked) => {
+    setSelected((current) =>
+      checked
+        ? [...new Set([...current, ...filteredIds])]
+        : current.filter((value) => !filteredIds.includes(value)),
     );
   };
 
@@ -114,13 +125,22 @@ export default function WhatsAppNewChatDialog({ open, onOpenChange, links = [], 
     setBusy(true);
     setResults(null);
     try {
-      const data = await whatsappAdmin("sendNumbers", {
-        wa_ids: [...new Set([...selected, ...manualNumbers])],
-        content: text.trim(),
-      });
-      setResults(data);
-      if (data.sent + data.queued > 0) {
-        toast.success(`${data.sent} sent, ${data.queued} queued`);
+      // Send in batches so "select all" works past the function's per-call limit.
+      const waIds = [...new Set([...selected, ...manualNumbers])];
+      const batch = { sent: 0, queued: 0, skipped: 0, results: [] };
+      for (let index = 0; index < waIds.length; index += 50) {
+        const data = await whatsappAdmin("sendNumbers", {
+          wa_ids: waIds.slice(index, index + 50),
+          content: text.trim(),
+        });
+        batch.sent += data.sent;
+        batch.queued += data.queued;
+        batch.skipped += data.skipped;
+        batch.results.push(...data.results);
+      }
+      setResults(batch);
+      if (batch.sent + batch.queued > 0) {
+        toast.success(`${batch.sent} sent, ${batch.queued} queued`);
         onSent?.();
       } else {
         toast.error("No message could be sent");
@@ -137,8 +157,8 @@ export default function WhatsAppNewChatDialog({ open, onOpenChange, links = [], 
         <DialogHeader>
           <DialogTitle>New chat</DialogTitle>
           <DialogDescription>
-            Send a WhatsApp message to one or more opted-in members. Outside the 24-hour window the
-            approved reply template is used instead.
+            Send a WhatsApp message to one or more members or numbers. Outside the 24-hour window
+            the approved reply template is used instead.
           </DialogDescription>
         </DialogHeader>
 
@@ -154,10 +174,21 @@ export default function WhatsAppNewChatDialog({ open, onOpenChange, links = [], 
           </div>
 
           <div className="border rounded-lg max-h-48 overflow-y-auto">
+            <div className="flex items-center gap-2 px-3 py-2 border-b bg-muted/40 sticky top-0">
+              <Checkbox
+                className="min-h-0"
+                checked={allFilteredSelected}
+                onCheckedChange={(checked) => toggleAll(checked === true)}
+                aria-label="Select all"
+                disabled={filtered.length === 0}
+              />
+              <span className="text-xs font-medium">Select all</span>
+              <span className="text-[11px] text-muted-foreground ml-auto">{selected.length} selected</span>
+            </div>
             {filtered.length === 0 && (
               <p className="text-xs text-muted-foreground text-center py-6">
                 {recipients.length === 0
-                  ? "No members have opted in to WhatsApp yet."
+                  ? "No members are on WhatsApp yet. Add a number below to message anyone."
                   : "No members match your search."}
               </p>
             )}
@@ -188,7 +219,7 @@ export default function WhatsAppNewChatDialog({ open, onOpenChange, links = [], 
               className="h-9 text-sm"
             />
             <p className="text-[11px] text-muted-foreground">
-              Separate numbers with a comma. Numbers not linked to a member are skipped.
+              Separate numbers with a comma. Numbers that are not linked to a member are messaged directly.
             </p>
           </div>
 

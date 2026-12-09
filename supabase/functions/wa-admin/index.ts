@@ -237,7 +237,29 @@ async function sendToNumber(staff: Staff, waId: string, content: string) {
     .select("member_profile_id,opt_in")
     .eq("wa_id", waId)
     .maybeSingle();
-  if (!link?.member_profile_id) return { wa_id: waId, status: "skipped", reason: "not_linked" };
+
+  // Not linked to a member yet: message the number directly. Inside the 24-hour
+  // window a plain text is delivered; outside it the approved reply template is
+  // used, which WhatsApp allows to a number that has not chatted to us yet.
+  if (!link?.member_profile_id) {
+    if (await insideWindow(waId)) {
+      const delivered = await sendText(waId, content);
+      return {
+        wa_id: waId,
+        name: null,
+        status: delivered ? "sent" : "skipped",
+        mode: "text",
+        reason: delivered ? null : "send_failed",
+      };
+    }
+    const queued = await queueNotification(db, {
+      waId,
+      template: "admin_reply_outside_window",
+      params: { first_name: "there", reply: content },
+      allowUnlinked: true,
+    });
+    return { wa_id: waId, name: null, status: queued.status, mode: "template", reason: queued.reason ?? null };
+  }
 
   const { data: member } = await db.from("member_profiles")
     .select("id,full_name,branch")
@@ -318,6 +340,9 @@ async function sendReminderTo(staff: Staff, memberId: string, month: string, now
       },
       // One manual reminder per member per day; the scheduled job has its own key.
       dedupeKey: `premium_manual:${member.id}:${month}:${dayKey(now)}`,
+      // Members who have never chatted to the bot still get the reminder on
+      // their profile number; an explicit opt-out is still respected.
+      allowUnlinked: true,
     });
     await audit(staff, member.id, "payment_reminder", {
       month,

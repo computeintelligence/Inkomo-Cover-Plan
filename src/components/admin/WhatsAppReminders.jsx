@@ -94,10 +94,16 @@ export default function WhatsAppReminders() {
       .map((member) => {
         const link = linkByMember.get(member.id) || null;
         const reminder = remindedByMember.get(member.id) || null;
+        const onWhatsApp = Boolean(link?.wa_id && link.opt_in);
+        const optedOut = Boolean(link && !link.opt_in);
+        // Not linked yet: the reminder goes to the member's profile number.
+        const profileNumber = String(member.phone || "").replace(/\D/g, "");
         return {
           member,
           wa_id: link?.wa_id || null,
-          onWhatsApp: Boolean(link?.wa_id && link.opt_in),
+          onWhatsApp,
+          optedOut,
+          sendable: onWhatsApp || (!optedOut && profileNumber.length >= 9),
           paid: settled.has(member.id),
           premium: getTotalMonthlyPremium(member),
           remindedAt: reminder?.sent_at || reminder?.created_at || null,
@@ -120,7 +126,7 @@ export default function WhatsAppReminders() {
   }, [rows, search, onlyOutstanding, onlyWhatsApp]);
 
   const selectableIds = useMemo(
-    () => visible.filter((row) => row.onWhatsApp).map((row) => row.member.id),
+    () => visible.filter((row) => row.sendable).map((row) => row.member.id),
     [visible],
   );
   const selectedIds = selected.filter((id) => selectableIds.includes(id));
@@ -150,10 +156,20 @@ export default function WhatsAppReminders() {
     setBusy(true);
     setResults(null);
     try {
-      const data = await whatsappAdmin("sendReminders", { member_profile_ids: selectedIds });
-      setResults(data);
-      if (data.sent + data.queued > 0) {
-        toast.success(`Payment reminders sent to ${data.sent + data.queued} member${data.sent + data.queued === 1 ? "" : "s"}`);
+      // Send in batches so "select all" works past the function's per-call limit.
+      const batch = { sent: 0, queued: 0, skipped: 0, results: [] };
+      for (let index = 0; index < selectedIds.length; index += 100) {
+        const data = await whatsappAdmin("sendReminders", {
+          member_profile_ids: selectedIds.slice(index, index + 100),
+        });
+        batch.sent += data.sent;
+        batch.queued += data.queued;
+        batch.skipped += data.skipped;
+        batch.results.push(...data.results);
+      }
+      setResults(batch);
+      if (batch.sent + batch.queued > 0) {
+        toast.success(`Payment reminders sent to ${batch.sent + batch.queued} member${batch.sent + batch.queued === 1 ? "" : "s"}`);
       } else {
         toast.error("No reminder could be sent");
       }
@@ -199,7 +215,8 @@ export default function WhatsAppReminders() {
           </CardTitle>
           <p className="text-xs text-muted-foreground mt-1">
             Sends the approved premium reminder (amount, month and payment reference) to the members
-            you select. One reminder per member per day.
+            you select. Members who have not linked WhatsApp yet get it on their profile number. One
+            reminder per member per day.
           </p>
         </CardHeader>
         <CardContent className="space-y-3">
@@ -289,7 +306,7 @@ export default function WhatsAppReminders() {
                           className="min-h-0"
                           checked={selectedIds.includes(row.member.id)}
                           onCheckedChange={(checked) => toggleOne(row.member.id, checked === true)}
-                          disabled={!row.onWhatsApp}
+                          disabled={!row.sendable}
                           aria-label={`Select ${row.member.full_name}`}
                         />
                       </TableCell>
@@ -310,9 +327,12 @@ export default function WhatsAppReminders() {
                         </Badge>
                       </TableCell>
                       <TableCell className="text-xs">
-                        {row.wa_id ? `+${row.wa_id}` : "Not linked"}
+                        {row.wa_id ? `+${row.wa_id}` : row.sendable ? row.member.phone : "Not linked"}
                         {row.wa_id && !row.onWhatsApp && (
                           <span className="block text-[10px] text-muted-foreground">Opted out</span>
+                        )}
+                        {!row.wa_id && row.sendable && (
+                          <span className="block text-[10px] text-muted-foreground">Not linked yet</span>
                         )}
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">
